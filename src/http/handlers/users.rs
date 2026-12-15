@@ -1,11 +1,38 @@
+use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
+use laravel::model::create;
+use laravel::prelude::*;
 
 use crate::models::User;
+
+#[laravel::input(fills = User)]
+#[validate(anyone)]
+pub struct NewUser {
+    #[validate(required, max_length(255))]
+    pub name: String,
+    #[transform(lowercase)]
+    #[validate(bail, required, email, max_length(255), unique(User::email))]
+    pub email: String,
+    #[validate(required, password, confirmed)]
+    pub password: Password,
+}
 
 pub async fn index() -> laravel::Result<Page> {
     let users = User::query().order_by(User::id.desc()).paginate(15).await?;
 
     Ok(inertia::render("Users/Index", props! { users }))
+}
+
+pub async fn create() -> Page {
+    inertia::render("Users/Create", props! {})
+}
+
+pub async fn store(Valid(input): Valid<NewUser>) -> laravel::Result<Redirect> {
+    let user = create!(User { ..input }).await?;
+
+    inertia::flash("toast", "User created.")?;
+
+    Ok(redirect!(show, &user))
 }
 
 pub async fn show(user: User) -> Page {
