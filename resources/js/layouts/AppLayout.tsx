@@ -7,8 +7,15 @@ interface Props {
     children: ReactNode;
 }
 
+interface SharedProps {
+    auth: { user: { id: number; name: string } | null };
+    [key: string]: unknown;
+}
+
 export default function AppLayout({ title, actions, children }: Props) {
-    const { toast } = usePage().flash;
+    const { flash, props } = usePage<SharedProps>();
+    const { toast } = flash;
+    const { user } = props.auth;
 
     return (
         <>
@@ -16,11 +23,26 @@ export default function AppLayout({ title, actions, children }: Props) {
 
             <div className="min-h-screen bg-[#FDFDFC] px-6 py-10 text-sm text-[#1b1b18] dark:bg-[#0a0a0a] dark:text-[#EDEDEC]">
                 <main className="mx-auto flex max-w-3xl flex-col gap-6">
-                    <nav>
-                        <Link href="/users" className="text-[#706f6c] hover:underline dark:text-[#A1A09A]">
-                            Users
-                        </Link>
-                    </nav>
+                    {user && (
+                        <nav className="flex flex-wrap items-center justify-between gap-4 text-[#706f6c] dark:text-[#A1A09A]">
+                            <Link href="/users" className="hover:underline">
+                                Users
+                            </Link>
+                            <div className="flex items-center gap-4">
+                                <Link href={`/users/${user.id}`} className="hover:underline">
+                                    {user.name}
+                                </Link>
+                                <Link
+                                    href="/logout"
+                                    method="post"
+                                    as="button"
+                                    className="cursor-pointer hover:underline"
+                                >
+                                    Log out
+                                </Link>
+                            </div>
+                        </nav>
+                    )}
 
                     <header className="flex flex-wrap items-center justify-between gap-4">
                         <h1 className="text-xl font-medium">{title}</h1>
