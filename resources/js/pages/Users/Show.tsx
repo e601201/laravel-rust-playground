@@ -12,9 +12,20 @@ export default function Show({ user }: Props) {
         <AppLayout
             title={user.name}
             actions={
-                <Link href={`/users/${user.id}/edit`} className="hover:underline">
-                    Edit
-                </Link>
+                <>
+                    <Link href={`/users/${user.id}/edit`} className="hover:underline">
+                        Edit
+                    </Link>
+                    <Link
+                        href={`/users/${user.id}`}
+                        method="delete"
+                        as="button"
+                        onBefore={() => confirm(`Delete ${user.name}?`)}
+                        className="cursor-pointer text-red-600 hover:underline dark:text-red-400"
+                    >
+                        Delete
+                    </Link>
+                </>
             }
         >
             <dl className="grid grid-cols-[auto_1fr] gap-x-8 gap-y-3">
