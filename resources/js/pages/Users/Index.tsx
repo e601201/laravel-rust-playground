@@ -15,7 +15,14 @@ interface Props {
 
 export default function Index({ users }: Props) {
     return (
-        <AppLayout title="Users">
+        <AppLayout
+            title="Users"
+            actions={
+                <Link href="/users/create" className="font-medium underline underline-offset-4">
+                    New user
+                </Link>
+            }
+        >
             {users.data.length === 0 ? (
                 <p className="text-[#706f6c] dark:text-[#A1A09A]">No users to show.</p>
             ) : (
