@@ -71,3 +71,11 @@ pub async fn update(mut user: User, Valid(input): Valid<EditUser>) -> laravel::R
 
     Ok(redirect!(show, &user))
 }
+
+pub async fn destroy(user: User) -> laravel::Result<Redirect> {
+    user.delete().await?;
+
+    inertia::flash("toast", "User deleted.")?;
+
+    Ok(redirect!(index))
+}

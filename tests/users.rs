@@ -160,3 +160,16 @@ async fn updating_rejects_another_users_email_and_an_unconfirmed_password(app: A
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_user_can_be_deleted(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.delete(route!(users::destroy, &user)?)
+        .await
+        .assert_redirect_to(route!(users::index)?);
+
+    app.assert_model_missing(&user).await;
+
+    Ok(())
+}
