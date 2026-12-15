@@ -1,6 +1,6 @@
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::models::User;
@@ -15,6 +15,19 @@ pub struct NewUser {
     pub email: String,
     #[validate(required, password, confirmed)]
     pub password: Password,
+}
+
+#[laravel::input(fills = User)]
+#[validate(anyone)]
+pub struct EditUser {
+    #[validate(required, max_length(255))]
+    pub name: String,
+    #[transform(lowercase)]
+    #[validate(bail, required, email, max_length(255), unique(User::email, ignore = route("user")))]
+    pub email: String,
+    #[fill(skip)]
+    #[validate(password, confirmed)]
+    pub password: Option<Password>,
 }
 
 pub async fn index() -> laravel::Result<Page> {
@@ -37,4 +50,24 @@ pub async fn store(Valid(input): Valid<NewUser>) -> laravel::Result<Redirect> {
 
 pub async fn show(user: User) -> Page {
     inertia::render("Users/Show", props! { user })
+}
+
+pub async fn edit(user: User) -> Page {
+    inertia::render("Users/Edit", props! { user })
+}
+
+pub async fn update(mut user: User, Valid(input): Valid<EditUser>) -> laravel::Result<Redirect> {
+    if let Some(password) = &input.password {
+        update!(user {
+            password: password,
+            ..&input
+        })
+        .await?;
+    } else {
+        update!(user { ..&input }).await?;
+    }
+
+    inertia::flash("toast", "User updated.")?;
+
+    Ok(redirect!(show, &user))
 }

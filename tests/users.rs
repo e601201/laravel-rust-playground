@@ -41,6 +41,20 @@ async fn the_show_page_displays_the_user(app: Application) -> laravel::Result<()
 }
 
 #[laravel::test]
+async fn the_edit_page_displays_the_user(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.get(route!(users::edit, &user)?)
+        .await
+        .assert_inertia()
+        .component("Users/Edit")
+        .equals("user.email", &user.email)
+        .missing("user.password");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_user_can_be_created(app: Application) -> laravel::Result<()> {
     app.post("/users")
         .form([
@@ -79,6 +93,70 @@ async fn creating_a_user_rejects_invalid_input(app: Application) -> laravel::Res
         .assert_redirect_back_with_errors(&["name", "email", "password"]);
 
     app.assert_database_count("users", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn updating_with_a_blank_password_keeps_the_current_one(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.put(route!(users::update, &user)?)
+        .form([
+            ("name", "New Name"),
+            ("email", user.email.as_str()),
+            ("password", ""),
+            ("password_confirmation", ""),
+        ])
+        .await
+        .assert_redirect_to(route!(users::show, &user)?);
+
+    let user = User::find_or_fail(user.id).await?;
+
+    assert_eq!(user.name, "New Name");
+    assert!(hash::check("password", &user.password).await);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_users_password_can_be_changed(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.put(route!(users::update, &user)?)
+        .form([
+            ("name", user.name.as_str()),
+            ("email", user.email.as_str()),
+            ("password", "new-password"),
+            ("password_confirmation", "new-password"),
+        ])
+        .await
+        .assert_redirect_to(route!(users::show, &user)?);
+
+    let user = User::find_or_fail(user.id).await?;
+
+    assert!(hash::check("new-password", &user.password).await);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn updating_rejects_another_users_email_and_an_unconfirmed_password(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let other = User::factory().create().await?;
+
+    app.put(route!(users::update, &user)?)
+        .from(&route!(users::edit, &user)?)
+        .form([
+            ("name", "New Name"),
+            ("email", other.email.as_str()),
+            ("password", "new-password"),
+            ("password_confirmation", ""),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["email", "password"]);
+
+    assert_eq!(User::find_or_fail(user.id).await?.name, user.name);
 
     Ok(())
 }
