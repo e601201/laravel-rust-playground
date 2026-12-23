@@ -1,12 +1,22 @@
+use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 use laravel::routing::resource;
 
-use crate::http::handlers::{users, welcome};
+use crate::http::handlers::{sessions, users, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
 
-    resource!(users);
+    route.middleware(RedirectIfAuthenticated).group(|route| {
+        route.get("/login", sessions::create);
+        route.post("/login", sessions::store);
+    });
+
+    route.middleware(Authenticate).group(|route| {
+        route.post("/logout", sessions::destroy);
+
+        resource!(users);
+    });
 
     route.fallback(async || laravel::abort(404));
 }
